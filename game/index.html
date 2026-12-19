@@ -39,32 +39,32 @@
   .title-main h1 { font-size: clamp(44px, 8.6vw, 118px); letter-spacing: .14em; font-weight: 900;
     color: #fff3df; text-shadow: 0 0 26px rgba(255,140,40,.85), 0 4px 0 #7a2d08, 0 10px 34px rgba(0,0,0,.7); }
   .title-main h1 .ember { color: #ffb35c; }
-  .title-main .sub { margin-top: 2px; font-size: clamp(13px, 1.9vw, 25px); font-weight: 700;
-    letter-spacing: .22em; color: #bff3ec; text-shadow: 0 2px 10px rgba(0,0,0,.9); }
-  .title-main .nums { margin-top: 8px; font-size: clamp(11px, 1.45vw, 19px); font-weight: 700;
+  .title-main .sub { margin-top: 2px; font-size: clamp(14px, 2.05vw, 27px); font-weight: 700;
+    letter-spacing: .2em; color: #bff3ec; text-shadow: 0 2px 10px rgba(0,0,0,.9); }
+  .title-main .nums { margin-top: 9px; font-size: clamp(12px, 1.6vw, 21px); font-weight: 700;
     color: #ffe2b8; text-shadow: 0 2px 8px rgba(0,0,0,.95); letter-spacing: .05em; }
   .menu-btns { position: absolute; bottom: 6%; left: 0; right: 0; display: flex; gap: 14px;
     justify-content: center; align-items: center; flex-wrap: wrap; }
   .hintbar { position: absolute; bottom: 1.6%; left: 0; right: 0; text-align: center;
-    font-size: clamp(10px, 1.25vw, 16px); color: #ffe9cf; text-shadow: 0 2px 6px #000; pointer-events: none; }
+    font-size: clamp(11px, 1.35vw, 17px); color: #ffe9cf; text-shadow: 0 2px 6px #000; pointer-events: none; }
   .board { top: 3%; left: 2.5%; right: 2.5%; bottom: 3%; overflow: hidden; display: flex; flex-direction: column; }
   .board h2 { font-size: clamp(20px, 2.6vw, 34px); letter-spacing: .1em; color: #ffd9a8; }
   .board .cols { display: grid; grid-template-columns: 1.25fr 1fr 1.15fr; gap: 14px; margin-top: 10px;
     flex: 1; min-height: 0; }
   .col { background: rgba(8,12,30,.55); border: 1px solid rgba(255,190,120,.3); border-radius: 10px;
     padding: 10px 12px; overflow-y: auto; scrollbar-width: thin; }
-  .col h3 { font-size: 15px; letter-spacing: .18em; color: #8fe8dd; margin-bottom: 8px; }
+  .col h3 { font-size: 16.5px; letter-spacing: .18em; color: #8fe8dd; margin-bottom: 8px; }
   .row { display: flex; justify-content: space-between; gap: 8px; align-items: center;
-    padding: 5px 7px; border-radius: 7px; font-size: 13.5px; transition: background .15s ease, transform .15s ease; }
+    padding: 6px 7px; border-radius: 7px; font-size: 15px; transition: background .15s ease, transform .15s ease; }
   .row:hover { background: rgba(255,170,90,.14); transform: translateX(2px); }
   .row.sel { background: rgba(255,160,70,.28); outline: 1px solid rgba(255,190,120,.7); }
   .row.locked { opacity: .45; }
   .row button { padding: 3px 10px; font-size: 12px; border-radius: 7px; }
-  .tag { font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 20px;
+  .tag { font-size: 12px; font-weight: 800; padding: 1px 7px; border-radius: 20px;
     background: rgba(80,220,200,.2); color: #a9f2e6; white-space: nowrap; }
   .tag.hot { background: rgba(255,110,60,.3); color: #ffc9a8; }
   .tag.gold { background: rgba(255,200,80,.32); color: #ffe9b0; }
-  .small { font-size: 12px; color: #cfd6ff; line-height: 1.45; }
+  .small { font-size: 13px; color: #cfd6ff; line-height: 1.45; }
   .center-panel { top: 50%; left: 50%; transform: translate(-50%,-50%); width: min(620px, 92%);
     text-align: center; animation: panelInC .45s cubic-bezier(.2,1.4,.4,1) both; }
   @keyframes panelInC { from { opacity: 0; transform: translate(-50%,-44%) scale(.96); }
@@ -248,7 +248,7 @@ function checkCounterFeats() { const c = career.counters;
   if (c.score >= 20000) feat(29); }
 
 /* ---------------- audio: WebAudio synth SFX + engine ---------------- */
-let AC = null, masterGain = null, engineOsc = null, engineGain = null, muted = false;
+let AC = null, masterGain = null, engineOsc = null, engineGain = null, windGain = null, muted = false;
 function initAudio() { if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   try { AC = new (window.AudioContext || window.webkitAudioContext)();
     masterGain = AC.createGain(); masterGain.gain.value = muted ? 0 : 0.9; masterGain.connect(AC.destination);
@@ -256,6 +256,15 @@ function initAudio() { if (AC) { if (AC.state === 'suspended') AC.resume(); retu
     const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
     engineGain = AC.createGain(); engineGain.gain.value = 0;
     engineOsc.connect(lp); lp.connect(engineGain); engineGain.connect(masterGain); engineOsc.start();
+    // looping wind noise: gain follows airspeed + front strength (see updateFlight)
+    const wn = Math.floor(AC.sampleRate * 2), wbuf = AC.createBuffer(1, wn, AC.sampleRate);
+    const wd = wbuf.getChannelData(0); let last = 0;
+    for (let i = 0; i < wn; i++) { const white = Math.random() * 2 - 1;
+      last = (last + .04 * white) / 1.04; wd[i] = last * 3.2; } // pinkish rumble
+    const wsrc = AC.createBufferSource(); wsrc.buffer = wbuf; wsrc.loop = true;
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 620; bp.Q.value = .55;
+    windGain = AC.createGain(); windGain.gain.value = 0;
+    wsrc.connect(bp); bp.connect(windGain); windGain.connect(masterGain); wsrc.start();
   } catch (e) { AC = null; } }
 function sfx(freq, dur, type, vol, slideTo) { if (!AC || muted) return;
   const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
@@ -325,8 +334,9 @@ let radioLog = [], banner = null, bannerT = 0, featToastT = 0;
 let crates = [], droppedCrates = 3, rescueHold = 0, diverted = false, pushed = false, closureFired = false;
 let recorder = [], recT = 0, elapsed = 0, scoreRun = 0, damageTaken = 0, engineOut = false;
 let attract = { x: -1500, y: 900, alt: 520, hdg: 1.15, t: 0 };
-let keys = {}, mouse = { x: W / 2, y: H / 2, active: 0 };
-let fuelChoice = 0.8, selectedSortie = Math.min(career.completed.length, SORTIES.length - 1);
+let keys = {}, mouse = { x: W / 2, y: H / 2, active: 0, held: false };
+let fuelWarned = 0; // 0 none, 1 = 25% warned, 2 = 12% warned
+let fuelChoice = 0.9, selectedSortie = Math.min(career.completed.length, SORTIES.length - 1);
 let lastGrade = null, lastResult = null, shakeSeed = 0;
 
 function radio(msg) { radioLog.push(msg); if (radioLog.length > 6) radioLog.shift(); }
@@ -351,7 +361,7 @@ function startSortie(idx, staged) {
     Object.assign(ob, objectiveWorld(ob)); return ob; });
   objIdx = 0; elapsed = 0; scoreRun = 0; displayScore = 0; shownScore = 0; damageTaken = 0;
   crates = []; droppedCrates = 3; rescueHold = 0; diverted = false; pushed = false; closureFired = false;
-  recorder = []; recT = 0; engineOut = false; radioLog = [];
+  recorder = []; recT = 0; engineOut = false; radioLog = []; fuelWarned = 0;
   const ac = AIRCRAFT[career.aircraft], home = ISLANDS[sortie.from].field;
   const tankCap = ac.tank * (1 + refitStat('tank'));
   plane = { x: home.cx - home.dx * 170, y: home.cy - home.dy * 170, alt: home.alt,
@@ -388,6 +398,32 @@ function stageFlight(kind) { // deterministic staging for screenshots (real rend
 }
 
 function currentObjective() { return objectives[objIdx] || null; }
+/* Final-approach aid data: 3.2-degree glidepath to the objective field,
+   centreline offset, and the target approach speed/sink for this airframe. */
+function approachInfo() { const ob = currentObjective();
+  if (!ob || ob.type !== 'land' || !plane) return null;
+  const f = ob.field, dx = plane.x - f.cx, dy = plane.y - f.cy;
+  const dist = Math.hypot(dx, dy);
+  const along = dx * f.dx + dy * f.dy, cross = dx * f.dy - dy * f.dx;
+  const idealAlt = f.alt + Math.max(0, dist - 160) * 0.056; // ~3.2 deg path
+  const targetSpeed = 36; // m/s = 70 kt, comfortably above the 26 m/s stall
+  return { field: f, dist, along, cross, idealAlt, dev: plane.alt - idealAlt,
+    targetSpeed, idealSink: -targetSpeed * 0.056,
+    onPath: Math.abs(plane.alt - idealAlt) < 26 && Math.abs(cross) < 60 }; }
+/* Airdrop lead predictor: integrates the exact crate physics forward from
+   the aircraft's current state, so the HUD marker is where a crate dropped
+   NOW would land (wind drift included). */
+function predictDrop() { if (!plane) return null;
+  const w = frontWind();
+  let x = plane.x, y = plane.y, alt = plane.alt - 4, vy = 2;
+  let vx = Math.sin(plane.hdg) * plane.speed, vz = -Math.cos(plane.hdg) * plane.speed;
+  const dt = 0.2;
+  for (let i = 0; i < 400; i++) { vy = Math.min(vy + 9.8 * dt * .55, 10.5); alt -= vy * dt;
+    vx += (w.x * .8 - vx) * dt * .55; vz += (w.y * .8 - vz) * dt * .55;
+    x += vx * dt; y += vz * dt;
+    if (alt <= Math.max(terrainH(x, y), 0) + 1) break; }
+  const ob = currentObjective();
+  return { x, y, dist: ob ? Math.hypot(ob.x - x, ob.y - y) : 0 }; }
 function addScore(n, x, y, label) { const mult = 1 + refitStat('score');
   const pts = Math.round(n * mult); scoreRun += pts;
   tween(scoreBox, 'v', scoreRun, .7, easeOutCubic);
@@ -451,8 +487,8 @@ function landAt(field) { // touchdown evaluation -> graded landing S/A/B/C
   const wind = FRONTS[sortie.front].wind * (diverted ? .25 : 1);
   const hdgDiff = Math.min(Math.abs(angNorm(plane.hdg - field.hdg * D2R)),
     Math.abs(angNorm(plane.hdg - field.hdg * D2R - Math.PI))) * R2D;
-  let points = 100 - Math.max(0, sink - 1.2) * 14 - Math.max(0, spd - 34) * 1.1
-    - cross * .55 - wind * .7 - Math.max(0, hdgDiff - 15) * .5
+  let points = 100 - Math.max(0, sink - 1.6) * 9 - Math.max(0, spd - 38) * .8
+    - cross * .35 - wind * .45 - Math.max(0, hdgDiff - 15) * .5
     - (plane.gear ? 0 : 26) + refitStat('gearsoft') * 14;
   if (!plane.gear) { hurt('gear', 34, 'belly landing'); }
   if (sink > 7.5 || spd > 62) { crash('Touchdown too hard at ' + Math.round(spd * 1.94) + ' kt.'); return; }
@@ -466,7 +502,8 @@ function landAt(field) { // touchdown evaluation -> graded landing S/A/B/C
   if (pushed) feat(11);
   if (plane.fuel / plane.tankCap < .15) feat(18);
   if (engineOut) feat(19);
-  sfx(196, .4, 'triangle', .25, 98); noiseBurst(.3, .18); addShake(.22);
+  sfx(196, .4, 'triangle', .25, 98); noiseBurst(.85, .22); addShake(.22); // touchdown rumble
+  plane.throttle = Math.min(plane.throttle, .16); plane.onGround = true; // rollout: power to idle
   spawnParticles(W / 2, H * .78, 30, { colors: ['#e8dcc8', '#b8a888'], speed: 140, life: .7, size: 6, gravity: -40 });
   radio('EMBER TOWER: touchdown ' + grade + '-grade at ' + field.name + '.');
   if (ob && ob.type === 'land' && ob.field === field) {
@@ -476,8 +513,8 @@ function landAt(field) { // touchdown evaluation -> graded landing S/A/B/C
     finishSortie(grade);
   } else { // landed somewhere else: can take off again
     plane.onGround = true; plane.alt = field.alt; plane.vspeed = 0;
-    radio('EMBER TOWER: you are down at ' + field.name + ' — objective field is elsewhere. Take off when ready.');
-    showBanner('DOWN AT ' + field.name.toUpperCase() + ' — THROTTLE UP TO DEPART', 4);
+    radio('EMBER TOWER: you are down at ' + field.name + ' — objective field is elsewhere. B brake, A/D steer, throttle up to depart.');
+    showBanner('DOWN AT ' + field.name.toUpperCase() + ' — BRAKE, STEER, DEPART', 4);
   }
 }
 function finishSortie(grade) {
@@ -520,7 +557,7 @@ function updateFlight(dt) {
   elapsed += dt; gustT += dt;
   // controls: keyboard + mouse steer
   let pitchIn = 0, rollIn = 0;
-  if (keys.ArrowUp || keys.KeyW && keys.ShiftLeft) pitchIn += 1;
+  if (keys.ArrowUp) pitchIn += 1; // W is throttle only — no pitch conflict
   if (keys.ArrowDown) pitchIn -= 1;
   if (keys.ArrowLeft || keys.KeyA) rollIn -= 1;
   if (keys.ArrowRight || keys.KeyD) rollIn += 1;
@@ -538,12 +575,23 @@ function updateFlight(dt) {
   const power = (engineOut || p.fuel <= 0) ? 0
     : p.throttle * (1 + refitStat('power')) * (1 - dmg.engine / 130);
   // fuel burn
-  if (p.fuel > 0 && !engineOut) p.fuel = Math.max(0, p.fuel - dt * (0.08 + p.throttle * 0.42) * (1 - refitStat('burn')));
+  if (p.fuel > 0 && !engineOut) p.fuel = Math.max(0, p.fuel - dt * (0.045 + p.throttle * 0.30) * (1 - refitStat('burn')));
+  const fuelFracNow = p.fuel / p.tankCap;
+  if (!p.onGround && fuelWarned < 1 && fuelFracNow < .25) { fuelWarned = 1;
+    radio('⚠ Fuel 25% — plan your landing.'); sfx(587, .22, 'square', .1); }
+  if (!p.onGround && fuelWarned < 2 && fuelFracNow < .12) { fuelWarned = 2;
+    showBanner('⚠ FUEL 12% — LAND SOON', 4); radio('⚠ Fuel critical: 12%. Nearest field, now.');
+    sfx(440, .3, 'square', .12, 330); }
   if (p.fuel <= 0 && !engineOut && !p.onGround) { engineOut = true;
     showBanner('FUEL EXHAUSTED — GLIDE TO A FIELD', 5); radio('⚠ Tanks dry. Glide her in.'); }
   const w = frontWind();
   if (p.onGround) {
-    const accel = power * 16 - p.speed * .12 - (p.brake ? 14 * (1 + refitStat('brake')) : 0);
+    // nosewheel steering: A/D or arrows turn her on the ground (taxi + rollout),
+    // authority fades with speed so the takeoff roll stays controllable
+    if (p.speed > .6 && rollIn) p.hdg += rollIn * dt * .62 *
+      clamp(11 / Math.max(6, p.speed), .28, 1) * Math.min(1, p.speed / 3);
+    const accel = power * 16 - p.speed * .12 - (p.throttle < .12 ? p.speed * .16 : 0)
+      - (p.brake ? 14 * (1 + refitStat('brake')) : 0);
     p.speed = Math.max(0, p.speed + accel * dt);
     p.x += Math.sin(p.hdg) * p.speed * dt; p.y += -Math.cos(p.hdg) * p.speed * dt;
     p.roll = lerp(p.roll, rollIn * .06, dt * 4); p.pitch = lerp(p.pitch, 0, dt * 4);
@@ -558,11 +606,11 @@ function updateFlight(dt) {
       else { p.speed = 0; radio('⚠ Bogged at the shoreline. Throttle up and turn back.'); addShake(.3); } }
   } else {
     p.roll = lerp(p.roll, clamp(rollIn, -1, 1) * .74, dt * 3.2);
-    p.pitch = lerp(p.pitch, clamp(pitchIn, -1, 1) * .5, dt * 2.6);
+    p.pitch = lerp(p.pitch, clamp(pitchIn, -1, 1) * .38, dt * 2.4); // gentler: full stick no longer = 28 deg
     p.hdg += Math.sin(p.roll) * rollAuth * dt * clamp(38 / Math.max(18, p.speed), .5, 1.15);
     const stallSpeed = 26 * (1 - refitStat('stall'));
     p.stalled = p.speed < stallSpeed && p.pitch > .12;
-    const targetSpeed = 14 + power * (ac.top - 14) - Math.sin(p.pitch) * 26;
+    const targetSpeed = 14 + power * (ac.top - 14) - Math.sin(p.pitch) * 26 - (p.gear ? 5 : 0); // gear drag
     p.speed += (targetSpeed - p.speed) * dt * .45;
     p.speed = clamp(p.speed, 0, ac.top * 1.25);
     let climb = Math.sin(p.pitch) * p.speed * .62 * pitchAuth + (power - .42) * ac.climb * .8;
@@ -574,6 +622,11 @@ function updateFlight(dt) {
       p.roll += Math.sin(gustT * 3.9) * turb * dt * .8;
       if (Math.random() < dt * turb * .8) addShake(.06 * turb); }
     p.vspeed = lerp(p.vspeed, climb, dt * 2.2);
+    // ground-effect flare cushion: gear down and low, sink is progressively
+    // capped so a human can flare onto the strip instead of spearing in
+    const agl = p.alt - Math.max(terrainH(p.x, p.y), 0);
+    if (p.gear && agl < 24 && p.vspeed < 0)
+      p.vspeed = Math.max(p.vspeed, -(2.1 + agl * .20));
     p.alt += p.vspeed * dt;
     const drift = 1 - refitStat('drift') * .5;
     p.x += (Math.sin(p.hdg) * p.speed + w.x * drift) * dt;
@@ -610,6 +663,8 @@ function updateFlight(dt) {
   // engine audio follows throttle
   if (engineGain && AC) { engineGain.gain.value = muted ? 0 : (mode === 'flying' ? .015 + power * .05 : 0);
     engineOsc.frequency.value = 48 + power * 95 + (p.stalled ? -8 : 0); }
+  if (windGain && AC) windGain.gain.value = muted || mode !== 'flying' ? 0
+    : clamp((p.speed - 18) / 90, 0, .5) * .16 + w.f.turb * .035;
   // flight recorder trace
   recT += dt;
   if (recT > .5) { recT = 0; recorder.push({ t: Math.round(elapsed), alt: Math.round(p.alt),
@@ -617,8 +672,9 @@ function updateFlight(dt) {
   updateObjectives(dt);
   // crates fall
   for (let i = crates.length - 1; i >= 0; i--) { const c = crates[i];
-    c.vy = Math.min(c.vy + 9.8 * dt * .35, 7); c.alt -= c.vy * dt;
-    c.x += w.x * dt * .8; c.y += w.y * dt * .8;
+    c.vy = Math.min(c.vy + 9.8 * dt * .55, 10.5); c.alt -= c.vy * dt;
+    c.vx += (w.x * .8 - c.vx) * dt * .55; c.vz += (w.y * .8 - c.vz) * dt * .55;
+    c.x += c.vx * dt; c.y += c.vz * dt;
     if (c.alt <= Math.max(terrainH(c.x, c.y), 0) + 1) { crates.splice(i, 1); crateLanded(c); } }
   if (bannerT > 0 && bannerT < 900) { bannerT -= dt; if (bannerT <= 0) { banner = null; renderBanner(); } }
 }
@@ -650,7 +706,8 @@ function doAction() { // F / Space: drop crate or snap photo, context by objecti
   if (ob.type === 'drop') {
     if (droppedCrates <= 0) { radio('⚠ No crates left.'); sfx(220, .2, 'square', .1); return; }
     droppedCrates--;
-    crates.push({ x: plane.x, y: plane.y, alt: plane.alt - 4, vy: 2 });
+    crates.push({ x: plane.x, y: plane.y, alt: plane.alt - 4, vy: 2,
+      vx: Math.sin(plane.hdg) * plane.speed, vz: -Math.cos(plane.hdg) * plane.speed });
     radio('Crate away! ' + droppedCrates + ' left.');
     sfx(392, .3, 'sine', .14, 196);
   } else if (ob.type === 'photo') {
@@ -750,7 +807,7 @@ function drawSea(t) {
   ctx.beginPath(); ctx.moveTo(0, horizonY); ctx.lineTo(W, horizonY); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
   // projected swell grid
   ctx.strokeStyle = 'rgba(160,240,230,.08)'; ctx.lineWidth = 1.4;
-  const step = 420, R = 5200;
+  const step = 560, R = 4600; // coarser swell grid: ~45% fewer projections/frame
   const x0 = Math.floor((cam.x - R) / step) * step, y0 = Math.floor((cam.y - R) / step) * step;
   for (let gx = x0; gx < cam.x + R; gx += step) { ctx.beginPath(); let pen = false;
     for (let gy = y0; gy < cam.y + R; gy += step) { const p = project(gx, gy, 0);
@@ -764,7 +821,7 @@ function drawSea(t) {
     ctx.stroke(); }
   // dawn sparkle streaks
   ctx.fillStyle = 'rgba(255,200,130,.5)';
-  for (let i = 0; i < 60; i++) { const wx = cam.x + Math.sin(i * 37.7 + Math.floor(t * 2)) * 3600;
+  for (let i = 0; i < 36; i++) { const wx = cam.x + Math.sin(i * 37.7 + Math.floor(t * 2)) * 3600;
     const wy = cam.y + Math.cos(i * 53.3) * 3600; const p = project(wx, wy, 0);
     if (p && p.y > horizonY && p.y < H) ctx.fillRect(p.x, p.y, Math.max(2, p.scale * 26), 2); }
 }
@@ -876,18 +933,55 @@ function drawRunway(f, t) {
     ctx.fillStyle = '#ff7a3a'; ctx.beginPath(); ctx.moveTo(sockT.x, sockT.y);
     ctx.lineTo(sockT.x + w.x * 1.6, sockT.y + 4 + Math.sin(t * 7) * 2);
     ctx.lineTo(sockT.x, sockT.y + 8); ctx.fill(); }
+  // approach light rows (sequenced flashers) extending past both thresholds,
+  // so the strip reads as a runway from final-approach distance, not a smudge
+  for (const dirn of [-1, 1]) for (let i = 1; i <= 6; i++) {
+    const p = project(f.cx + f.dx * dirn * (265 + i * 52), f.cy + f.dy * dirn * (265 + i * 52), f.alt + 2);
+    if (!p) continue;
+    const seq = (Math.floor(t * 3) + i) % 6 === 0;
+    ctx.fillStyle = closed ? '#ff4a3a' : seq ? '#ffffff' : '#ffd9a0';
+    ctx.beginPath(); ctx.arc(p.x, p.y, clamp(p.scale * 11, 2, 8), 0, 7); ctx.fill(); }
+  // PAPI boxes beside the near threshold: white = on/above path, red = low
+  const ai = approachInfo();
+  if (ai && ai.field === f && plane && !plane.onGround) {
+    const side = ai.along >= 0 ? 1 : -1;
+    const whites = ai.dev > 34 ? 4 : ai.dev > 10 ? 3 : ai.dev > -10 ? 2 : ai.dev > -34 ? 1 : 0;
+    for (let i = 0; i < 4; i++) {
+      const p = project(f.cx + f.dx * side * 235 + f.dy * (52 + i * 15),
+        f.cy + f.dy * side * 235 - f.dx * (52 + i * 15), f.alt + 3);
+      if (!p) continue;
+      ctx.fillStyle = i < whites ? '#ffffff' : '#ff3a2a';
+      const r = clamp(p.scale * 13, 2.4, 9);
+      ctx.fillRect(p.x - r / 2, p.y - r / 2, r, r); } }
   const label = project(f.cx, f.cy, f.alt + 60);
-  if (label && label.fwd < 4200) { ctx.font = '700 13px "Trebuchet MS", sans-serif';
+  if (label && label.fwd < 4200) { ctx.font = '800 16px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,240,220,.92)';
     ctx.strokeStyle = 'rgba(10,10,30,.8)'; ctx.lineWidth = 3;
     ctx.strokeText(f.name.toUpperCase(), label.x, label.y); ctx.fillText(f.name.toUpperCase(), label.x, label.y); }
 }
 function drawObjective(ob, t) {
-  if (!ob || ob.type === 'land') return;
+  if (!ob) return;
+  if (ob.type === 'land') { // big pulsing threshold marker + distance pill
+    const p = project(ob.x, ob.y, ob.alt + 6); if (!p || !plane) return;
+    const d = Math.hypot(ob.x - plane.x, ob.y - plane.y);
+    const R = clamp(p.scale * 95, 17, 150) * (1 + Math.sin(t * 3.4) * .08);
+    ctx.strokeStyle = '#3aff8a'; ctx.lineWidth = clamp(R * .1, 3, 12);
+    ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#3aff8a'; ctx.beginPath();
+    ctx.moveTo(p.x, p.y + R * .55); ctx.lineTo(p.x - R * .34, p.y - R * .1);
+    ctx.lineTo(p.x + R * .34, p.y - R * .1); ctx.fill();
+    const txt = 'LAND HERE · ' + (d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m');
+    ctx.font = '900 20px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center';
+    const tw = ctx.measureText(txt).width + 26;
+    ctx.fillStyle = 'rgba(8,30,20,.82)';
+    ctx.beginPath(); ctx.roundRect(p.x - tw / 2, p.y - R - 44, tw, 32, 9); ctx.fill();
+    ctx.strokeStyle = '#3aff8a'; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.fillStyle = '#d8ffe8'; ctx.fillText(txt, p.x, p.y - R - 21);
+    return; }
   const p = project(ob.x, ob.y, ob.alt); if (!p) return;
   const pulse = 1 + Math.sin(t * 3.2) * .07;
   if (ob.type === 'ring') {
-    const R = clamp(p.scale * 58, 6, 300) * pulse;
+    const R = clamp(p.scale * 64, 15, 300) * pulse; // never shrinks to a dot at range
     // beacon column
     const base = project(ob.x, ob.y, 0);
     if (base) { const bg = ctx.createLinearGradient(0, p.y, 0, base.y);
@@ -1023,9 +1117,9 @@ function gauge(x, y, r, label, frac, text, col) {
   ctx.strokeStyle = col || '#ffd35c'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(na) * r * .78, y + Math.sin(na) * r * .78); ctx.stroke();
   ctx.fillStyle = '#ffe2b8'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill();
-  ctx.font = '800 11px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffcf9a';
+  ctx.font = '800 13px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffcf9a';
   ctx.fillText(label, x, y + r * .58);
-  ctx.font = '900 15px "Trebuchet MS", sans-serif'; ctx.fillStyle = '#fff3df';
+  ctx.font = '900 19px "Trebuchet MS", sans-serif'; ctx.fillStyle = '#fff3df';
   ctx.fillText(text, x, y + r * .86);
 }
 function drawCockpit(t) {
@@ -1074,6 +1168,15 @@ function drawCockpit(t) {
     ctx.fillStyle = on ? '#1a1206' : 'rgba(255,240,220,.5)';
     ctx.font = '900 12px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(label, lx, ly + 4); });
+  // digital heading + vertical-speed pills (the two numbers final approach needs)
+  const hdgDegC = ((p.hdg * R2D) % 360 + 360) % 360;
+  for (const [px, txt] of [[W * .185, 'HDG ' + String(Math.round(hdgDegC)).padStart(3, '0') + '°'],
+      [W * .815, 'VSI ' + (p.vspeed >= 0 ? '+' : '') + p.vspeed.toFixed(1) + ' m/s']]) {
+    ctx.fillStyle = 'rgba(10,14,34,.85)';
+    ctx.beginPath(); ctx.roundRect(px - 76, H * .695 - 15, 152, 30, 8); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,179,92,.7)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.font = '900 17px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffe2b8'; ctx.fillText(txt, px, H * .695 + 6); }
   // yoke
   ctx.save(); ctx.translate(W * .5, H * .985); ctx.rotate(p.roll * .8);
   ctx.strokeStyle = '#0e1018'; ctx.lineWidth = 17; ctx.lineCap = 'round';
@@ -1112,7 +1215,7 @@ function drawHUD(t) {
   hudBox(14, 14, 252, 104);
   ctx.textAlign = 'left'; ctx.font = '800 13px "Trebuchet MS", sans-serif'; ctx.fillStyle = '#8fe8dd';
   ctx.fillText('ALT', 30, 42); ctx.fillText('SPD', 30, 72); ctx.fillText('HDG', 30, 102);
-  ctx.font = '900 25px "Trebuchet MS", sans-serif'; ctx.fillStyle = '#fff3df';
+  ctx.font = '900 27px "Trebuchet MS", sans-serif'; ctx.fillStyle = '#fff3df';
   ctx.fillText(Math.round(p.alt) + ' m', 82, 44);
   ctx.fillText(Math.round(p.speed * 1.94) + ' kt', 82, 74);
   ctx.fillText(String(Math.round(hdgDeg)).padStart(3, '0') + '°', 82, 104);
@@ -1151,14 +1254,14 @@ function drawHUD(t) {
   ctx.fillText(mmss(elapsed) + ' / ' + mmss(sortie.par), W - 30, 112);
   // objective banner line
   if (ob) { const d = Math.hypot(ob.x - p.x, ob.y - p.y);
-    hudBox(W / 2 - 330, 66, 660, 40);
-    ctx.textAlign = 'center'; ctx.font = '900 19px "Trebuchet MS", sans-serif'; ctx.fillStyle = '#ffe2b8';
+    hudBox(W / 2 - 350, 64, 700, 44);
+    ctx.textAlign = 'center'; ctx.font = '900 21px "Trebuchet MS", sans-serif'; ctx.fillStyle = '#ffe2b8';
     let extra = '';
     if (ob.type === 'drop') extra = '  ·  crates ' + droppedCrates + '  ·  F to drop';
     if (ob.type === 'rescue') extra = '  ·  low + slow, hold ' + Math.round(rescueHold / 2 * 100) + '%';
     if (ob.type === 'photo') extra = ob.inFrame ? '  ·  IN FRAME — F!' : '  ·  get in frame';
     if (ob.type === 'land') extra = '  ·  gear ' + (p.gear ? 'DOWN' : 'UP — press G!');
-    ctx.fillText('▸ ' + ob.label + '  ·  ' + (d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m') + extra, W / 2, 93);
+    ctx.fillText('▸ ' + ob.label + '  ·  ' + (d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m') + extra, W / 2, 94);
     // off-screen objective arrow
     const op = project(ob.x, ob.y, ob.alt);
     if (!op || op.x < 30 || op.x > W - 30 || op.y < 30 || op.y > H - 30) {
@@ -1178,26 +1281,26 @@ function drawHUD(t) {
   ctx.textAlign = 'left'; ctx.font = '800 12px "Trebuchet MS", sans-serif'; ctx.fillStyle = '#8fe8dd';
   ctx.fillText('FUEL', 28, H - 172); ctx.fillText('THROTTLE', 28, H - 142);
   const fuelFrac = p.fuel / p.tankCap;
-  ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.roundRect(96, H - 184, 150, 14, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.roundRect(96, H - 184, 128, 14, 7); ctx.fill();
   ctx.fillStyle = fuelFrac < .18 ? (Math.sin(t * 6) > 0 ? '#ff4a3a' : '#a02818') : '#8fe8dd';
-  ctx.beginPath(); ctx.roundRect(96, H - 184, Math.max(4, 150 * fuelFrac), 14, 7); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(96, H - 184, Math.max(4, 128 * fuelFrac), 14, 7); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.roundRect(96, H - 154, 150, 14, 7); ctx.fill();
   ctx.fillStyle = '#ffb35c'; ctx.beginPath(); ctx.roundRect(96, H - 154, Math.max(4, 150 * p.throttle), 14, 7); ctx.fill();
   ctx.font = '800 12px "Trebuchet MS", sans-serif'; ctx.fillStyle = '#fff3df';
-  ctx.fillText(Math.round(fuelFrac * 100) + '%', 250 - 34, H - 172);
+  ctx.textAlign = 'right'; ctx.fillText(Math.round(fuelFrac * 100) + '%', 258, H - 172); ctx.textAlign = 'left';
   // radio log bottom-left
   hudBox(14, H - 122, 430, 108);
-  ctx.font = '700 13.5px "Trebuchet MS", sans-serif'; ctx.textAlign = 'left';
-  radioLog.slice(-5).forEach((line, i, arr) => {
+  ctx.font = '700 15px "Trebuchet MS", sans-serif'; ctx.textAlign = 'left';
+  radioLog.slice(-4).forEach((line, i, arr) => {
     ctx.fillStyle = i === arr.length - 1 ? '#ffe9cf' : 'rgba(220,228,255,.62)';
-    ctx.fillText(line.length > 62 ? line.slice(0, 62) + '…' : line, 26, H - 94 + i * 19); });
+    ctx.fillText(line.length > 50 ? line.slice(0, 50) + '…' : line, 26, H - 88 + i * 23); });
   // per-surface damage bottom-right
   hudBox(W - 266, H - 212, 252, 124);
   ctx.font = '800 12px "Trebuchet MS", sans-serif'; ctx.fillStyle = '#8fe8dd'; ctx.textAlign = 'left';
   ctx.fillText('AIRFRAME', W - 250, H - 188);
   [['WING', p.damage.wing], ['ENGINE', p.damage.engine], ['TAIL', p.damage.tail], ['GEAR', p.damage.gear]]
     .forEach(([label, v], i) => { const y = H - 174 + i * 20;
-      ctx.fillStyle = '#ffe2b8'; ctx.font = '800 11.5px "Trebuchet MS", sans-serif';
+      ctx.fillStyle = '#ffe2b8'; ctx.font = '800 13px "Trebuchet MS", sans-serif';
       ctx.fillText(label, W - 250, y + 4);
       ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.roundRect(W - 182, y - 6, 128, 11, 5); ctx.fill();
       ctx.fillStyle = v > 65 ? '#ff4a3a' : v > 35 ? '#ffb35c' : '#3aff8a';
@@ -1208,13 +1311,59 @@ function drawHUD(t) {
   // minimap bottom-right above damage? place right-centre
   } // end !cockpit boxes
   drawMinimap(t);
+  // airdrop lead predictor: X = where a crate dropped now would land
+  if (ob && ob.type === 'drop' && !p.onGround) { const pred = predictDrop();
+    const pp = pred && project(pred.x, pred.y, Math.max(terrainH(pred.x, pred.y), 0));
+    if (pp) { const good = pred.dist < 130;
+      ctx.strokeStyle = good ? '#3aff8a' : '#ffd35c'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(pp.x - 17, pp.y - 17); ctx.lineTo(pp.x + 17, pp.y + 17);
+      ctx.moveTo(pp.x + 17, pp.y - 17); ctx.lineTo(pp.x - 17, pp.y + 17); ctx.stroke();
+      ctx.font = '900 19px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center';
+      const txt = good ? 'DROP NOW ✓' : 'crate lands ' + Math.round(pred.dist) + ' m off';
+      const tw = ctx.measureText(txt).width + 24;
+      ctx.fillStyle = good ? 'rgba(8,40,22,.88)' : 'rgba(20,16,40,.82)';
+      ctx.beginPath(); ctx.roundRect(pp.x - tw / 2, pp.y - 58, tw, 31, 9); ctx.fill();
+      ctx.fillStyle = good ? '#b8ffd2' : '#ffe2b8'; ctx.fillText(txt, pp.x, pp.y - 36); } }
+  // final-approach panel: glidepath deviation, speed bug, sink, centreline
+  const ai2 = approachInfo();
+  if (ai2 && !p.onGround && ai2.dist < 2900) {
+    const bx = 452, by = H - 140, bw = 544, bh = 122; // clear of radio (left) + airframe (right)
+    ctx.fillStyle = 'rgba(8,12,30,.9)';
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(58,255,138,.65)'; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.textAlign = 'left'; ctx.font = '900 17px "Trebuchet MS", sans-serif';
+    ctx.fillStyle = ai2.onPath ? '#3aff8a' : '#ffd35c';
+    ctx.fillText('FINAL · ' + ai2.field.name.toUpperCase() + ' · ' +
+      (ai2.dist >= 1000 ? (ai2.dist / 1000).toFixed(1) + ' km' : Math.round(ai2.dist) + ' m') +
+      (ai2.onPath ? ' · ON PATH ✓' : ''), bx + 18, by + 28);
+    // glidepath deviation bar (marker: centre = on path, up = high)
+    const gx = bx + 18, gw = 240, gy = by + 52;
+    ctx.fillStyle = 'rgba(255,255,255,.16)';
+    ctx.beginPath(); ctx.roundRect(gx, gy, gw, 14, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(58,255,138,.55)';
+    ctx.beginPath(); ctx.roundRect(gx + gw / 2 - 26, gy, 52, 14, 7); ctx.fill();
+    const devFrac = clamp(ai2.dev / 90, -1, 1);
+    ctx.fillStyle = Math.abs(ai2.dev) < 26 ? '#3aff8a' : '#ff9d4d';
+    ctx.beginPath(); ctx.arc(gx + gw / 2 + devFrac * (gw / 2 - 9), gy + 7, 9, 0, 7); ctx.fill();
+    ctx.font = '800 13.5px "Trebuchet MS", sans-serif'; ctx.fillStyle = '#ffe2b8';
+    ctx.fillText(ai2.dev > 26 ? 'HIGH — descend' : ai2.dev < -26 ? 'LOW — climb / power' : 'glidepath ✓', gx, gy + 36);
+    // speed bug + sink + centreline
+    const spdKt = Math.round(p.speed * 1.94), tgtKt = Math.round(ai2.targetSpeed * 1.94);
+    ctx.font = '900 19px "Trebuchet MS", sans-serif';
+    ctx.fillStyle = Math.abs(spdKt - tgtKt) <= 12 ? '#3aff8a' : '#ffb35c';
+    ctx.fillText('SPD ' + spdKt + ' → ' + tgtKt + ' kt', bx + 286, by + 58);
+    ctx.font = '800 15px "Trebuchet MS", sans-serif'; ctx.fillStyle = '#ffe2b8';
+    ctx.fillText('sink ' + p.vspeed.toFixed(1) + ' m/s (ideal ' + ai2.idealSink.toFixed(1) + ')', bx + 286, by + 82);
+    ctx.fillText('centreline ' + (Math.abs(ai2.cross) < 25 ? '✓' :
+      Math.round(Math.abs(ai2.cross)) + ' m ' + (ai2.cross > 0 ? '◀ steer left' : 'steer right ▶')), bx + 286, by + 106);
+  }
   if (p.stalled) { ctx.textAlign = 'center'; ctx.font = '900 34px "Trebuchet MS", sans-serif';
     ctx.fillStyle = Math.sin(t * 8) > 0 ? '#ff4a3a' : '#ffb3a3';
     ctx.strokeStyle = 'rgba(60,0,0,.8)'; ctx.lineWidth = 6;
     ctx.strokeText('⚠ STALL', W / 2, 170); ctx.fillText('⚠ STALL', W / 2, 170); }
   if (p.onGround) { ctx.textAlign = 'center'; ctx.font = '900 24px "Trebuchet MS", sans-serif';
     ctx.fillStyle = '#ffe2b8'; ctx.strokeStyle = 'rgba(10,10,30,.85)'; ctx.lineWidth = 5;
-    const msg = p.speed < 4 ? 'W / SHIFT — throttle up · ↑ rotate at 65 kt · B brake'
+    const msg = p.speed < 4 ? 'W / SHIFT — throttle up · A/D steer · ↑ rotate at 58 kt · B brake'
       : 'Rolling ' + Math.round(p.speed * 1.94) + ' kt — ↑ to rotate';
     ctx.strokeText(msg, W / 2, H - 150); ctx.fillText(msg, W / 2, H - 150); }
 }
@@ -1323,8 +1472,9 @@ function showBriefing(idx) { selectedSortie = idx; mode = 'briefing'; ui.innerHT
   const s = SORTIES[idx], ac = AIRCRAFT[career.aircraft], f = FRONTS[s.front];
   const dist = routeDistance(idx);
   const tankCap = ac.tank * (1 + refitStat('tank'));
-  const burnPerSec = (0.08 + 0.72 * 0.42) * (1 - refitStat('burn'));
-  const rangeAt = frac => tankCap * frac / burnPerSec * 58;
+  const burnPerSec = (0.045 + 0.72 * 0.30) * (1 - refitStat('burn'));
+  const cruise = 14 + 0.72 * (ac.top - 14);
+  const rangeAt = frac => tankCap * frac / burnPerSec * cruise * 0.92; // 8% manoeuvre reserve
   const objs = s.obj.map((o, i) => '<div class="row"><span>' + (i + 1) + '. ' + o[3] + '</span>' +
     '<span class="tag">' + o[0] + '</span></div>').join('');
   const panel = el('<div class="panel center-panel" style="width:min(680px,94%)">' +
@@ -1343,12 +1493,13 @@ function showBriefing(idx) { selectedSortie = idx; mode = 'briefing'; ui.innerHT
     '<button class="big" data-act="launch">✈ Launch sortie</button>' +
     '<button class="ghost" data-act="campaign">Campaign board</button></div>' +
     '<div class="small" style="margin-top:10px">Enter / Space to launch · ←→ adjust fuel · ' +
-    'controls: W/S throttle, arrows bank + climb, C cockpit, G gear, F drop/photo, V divert, P pause, M mute</div></div>');
+    'controls: W/S throttle, arrows bank + climb, drag mouse to steer, C cockpit, G gear, F drop/photo, V divert, P pause, M mute</div></div>');
   ui.appendChild(panel);
   const slider = panel.querySelector('#fuelrange'), info = panel.querySelector('#fuelinfo');
   const upd = () => { fuelChoice = slider.value / 100;
     const rng = rangeAt(fuelChoice), ok = rng > dist * 1.15, tight = rng > dist * .92;
-    info.textContent = 'Fuel ' + slider.value + '% · est. range ' + (rng / 1000).toFixed(1) + ' km · ' +
+    info.textContent = 'Fuel ' + slider.value + '% · est. range ' + (rng / 1000).toFixed(1) + ' km · endurance ' +
+      mmss(tankCap * fuelChoice / burnPerSec) + ' vs par ' + mmss(s.par) + ' · ' +
       (ok ? 'comfortable reserve ✓' : tight ? 'tight — no loitering ⚠' : 'NOT ENOUGH for the route ✗');
     info.style.color = ok ? '#8fe8dd' : tight ? '#ffd35c' : '#ff8a6b'; };
   slider.addEventListener('input', upd); upd();
@@ -1408,7 +1559,7 @@ function showHelp() { prevMode = mode === 'help' ? prevMode : mode; mode = 'help
     'Plan fuel before each sortie, earn scrip, buy <b>30 refits</b>, unlock <b>5 aircraft</b>, chase <b>30 feats</b>. ' +
     'Finish all 14 sorties to win the campaign; crash or run dry and it is game over.</div>' +
     '<table class="keys" style="margin:14px auto"><tr><td>W / S or Shift / Ctrl</td><td>throttle up / down</td></tr>' +
-    '<tr><td>← → or A / D</td><td>bank and turn (or steer with the mouse)</td></tr>' +
+    '<tr><td>← → or A / D</td><td>bank and turn (or hold + drag the mouse); steer on the ground</td></tr>' +
     '<tr><td>↑ / ↓</td><td>climb / descend (rotate on takeoff)</td></tr>' +
     '<tr><td>C</td><td>chase ⇄ cockpit view</td></tr><tr><td>G</td><td>landing gear</td></tr>' +
     '<tr><td>F or Space</td><td>drop crate / snap photo</td></tr>' +
@@ -1457,11 +1608,14 @@ function doAct(act, i) { initAudio(); sfx(660, .07, 'sine', .1);
 }
 ui.addEventListener('click', e => { const b = e.target.closest('button[data-act]');
   if (b && !b.disabled) doAct(b.dataset.act, parseInt(b.dataset.i || '0', 10)); });
-cv.addEventListener('pointerdown', e => { initAudio();
+cv.addEventListener('pointerdown', e => { initAudio(); mouse.held = true;
   if (mode === 'menu') showBriefing(Math.min(career.completed.length, SORTIES.length - 1)); });
+window.addEventListener('pointerup', () => { mouse.held = false; mouse.active = 0; });
 window.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect();
   mouse.x = (e.clientX - r.left) / r.width * W; mouse.y = (e.clientY - r.top) / r.height * H;
-  if (mode === 'flying') mouse.active = 2.2; });
+  // steer only while the button is HELD (drag) — merely moving the mouse to
+  // click Pause/Cockpit must not bank the aircraft
+  if (mode === 'flying' && mouse.held) mouse.active = 2.2; });
 cv.addEventListener('touchstart', e => { initAudio(); e.preventDefault(); }, { passive: false });
 cv.addEventListener('touchmove', e => { const t = e.touches[0], r = cv.getBoundingClientRect();
   mouse.x = (t.clientX - r.left) / r.width * W; mouse.y = (t.clientY - r.top) / r.height * H;
@@ -1524,12 +1678,12 @@ function render(t, dt) {
   const sorted = ISLANDS.slice().sort((a, b) =>
     Math.hypot(b.x - cam.x, b.y - cam.y) - Math.hypot(a.x - cam.x, a.y - cam.y));
   for (const s of sorted) drawIsland(s, t);
-  if (flyingLike) { drawObjective(currentObjective(), t); drawCrates(); }
-  else { const home = ISLANDS[0].field;
+  if (!flyingLike) { const home = ISLANDS[0].field;
     drawObjective({ type: 'ring', x: home.cx - 420, y: home.cy + 330, alt: 450 }, t); }
   drawClouds(t);
-  if (flyingLike && camMode === 'cockpit') drawCockpit(t);
-  else drawPlaneChase(t);
+  if (flyingLike && camMode === 'cockpit') { drawObjective(currentObjective(), t); drawCrates(); drawCockpit(t); }
+  else { drawPlaneChase(t);
+    if (flyingLike) { drawObjective(currentObjective(), t); drawCrates(); } }
   drawWeather(t);
   drawParticles();
   ctx.restore();
@@ -1560,7 +1714,7 @@ function frame(ts) { requestAnimationFrame(frame);
 /* Small public handle (also handy for automated playtests). */
 window.EMBERWAKE = { get plane() { return plane; }, get mode() { return mode; },
   get objectives() { return objectives; }, get objIdx() { return objIdx; },
-  get career() { return career; }, keys, startSortie, doAction, divert,
+  get career() { return career; }, keys, startSortie, doAction, divert, approachInfo, predictDrop,
   counts: { sorties: SORTIES.length, objectives: TOTAL_OBJECTIVES, aircraft: AIRCRAFT.length,
     refits: REFITS.length, feats: FEATS.length, fronts: Object.keys(FRONTS).length - 1 } };
 

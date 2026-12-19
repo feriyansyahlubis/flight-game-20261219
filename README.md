@@ -31,8 +31,18 @@ her home through whatever front is sitting on your field.
   altimeter, attitude indicator, fuel, throttle, and warning lamps — plus an
   always-on HUD with altitude, speed, heading, compass tape with objective
   bug, fuel/throttle bars, minimap, radio log, and per-surface damage.
-- **Fuel planner** before every sortie: slider, estimated range vs route
-  distance, reserve warnings. Under-fuel and you will glide home — or not.
+- **Fuel planner** before every sortie: slider, estimated range and endurance
+  vs route distance and par, reserve warnings, plus in-flight 25%/12% fuel
+  calls. Under-fuel and you will glide home — or not.
+- **Final-approach aid**: sequenced approach lights and PAPI boxes at every
+  strip, a pulsing LAND HERE marker, and a HUD final panel with glidepath
+  deviation, speed bug (70 kt), ideal sink, and centreline offset — plus a
+  ground-effect flare cushion and gear drag so approaches are flyable.
+- **Airdrop lead predictor**: an X marks where a crate dropped now would land
+  (wind drift included) with a DROP NOW cue; crates inherit your velocity.
+- **Ground handling**: nosewheel steering (A/D), brakes, rollout drag, and
+  throttle-to-idle on touchdown — land at the wrong field, turn around, and
+  depart again.
 - **Per-surface damage** (wing / engine / tail / gear) that changes handling:
   a bent wing rolls sluggishly, ash and lightning hurt the engine, bird
   strikes happen low over the islands.
@@ -52,7 +62,7 @@ her home through whatever front is sitting on your field.
 | Key | Action |
 | --- | --- |
 | W / S or Shift / Ctrl | throttle up / down |
-| ← → or A / D (or mouse) | bank and turn |
+| ← → or A / D (or hold + drag mouse) | bank and turn; steer on the ground |
 | ↑ / ↓ | climb / descend (rotate on takeoff) |
 | C | chase ⇄ cockpit view |
 | G | landing gear |
